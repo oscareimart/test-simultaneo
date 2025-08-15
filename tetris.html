@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8">
+    <title>Tetris</title>
+    <style>
+        body {
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: #222;
+            font-family: sans-serif
+        }
+
+        #cvs {
+            border: 2px solid #fff;
+            background: #111
+        }
+
+        #score {
+            position: absolute;
+            top: 10px;
+            right: -70px;
+            color: #fff;
+            font-size: 20px
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="cvs" width="300" height="600"></canvas>
+    <span id="score">0</span>
+
+    <script>
+        (() => {
+            const COLS = 10, ROWS = 20, SIZE = 30;
+            const canvas = document.getElementById('cvs');
+            const ctx = canvas.getContext('2d');
+            const scoreOut = document.getElementById('score');
+
+            const shapes = [
+                [[0, 0, 0, 0], [1, 1, 1, 1], [0, 0, 0, 0], [0, 0, 0, 0]],
+                [[1, 0, 0], [1, 1, 1], [0, 0, 0]],
+                [[0, 0, 1], [1, 1, 1], [0, 0, 0]],
+                [[1, 1], [1, 1]],
+                [[0, 1, 1], [1, 1, 0], [0, 0, 0]],
+                [[0, 1, 0], [1, 1, 1], [0, 0, 0]],
+                [[1, 1, 0], [0, 1, 1], [0, 0, 0]]
+            ];
+            const colors = [null, '#ff0d72', '#0dc2ff', '#0dff72', '#f538ff', '#ff8e0d', '#ffe138', '#3877ff'];
+
+            const board = Array.from({ length: ROWS }, _ => Array(COLS).fill(0));
+
+            let piece = newPiece();
+            let score = 0;
+            let drop = 0;
+            const speed = 800;
+
+            function newPiece() {
+                const id = Math.floor(Math.random() * shapes.length);
+                return { x: Math.floor(COLS / 2) - 1, y: 0, shape: shapes[id], color: id + 1 };
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                // fondo
+                ctx.fillStyle = '#111';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                // tablero
+                board.forEach((row, y) => row.forEach((v, x) => {
+                    if (v) { ctx.fillStyle = colors[v]; ctx.fillRect(x * SIZE, y * SIZE, SIZE, SIZE) }
+                }));
+
+                // pieza
+                piece.shape.forEach((row, y) => row.forEach((v, x) => {
+                    if (v) { ctx.fillStyle = colors[piece.color]; ctx.fillRect((piece.x + x) * SIZE, (piece.y + y) * SIZE, SIZE, SIZE) }
+                }));
+            }
+
+            function collide(p, dx = 0, dy = 0) {
+                for (let y = 0; y < p.shape.length; y++) {
+                    for (let x = 0; x < p.shape[y].length; x++) {
+                        if (p.shape[y][x] &&
+                            (p.x + x + dx < 0 || p.x + x + dx >= COLS || p.y + y + dy >= ROWS ||
+                                (board[p.y + y + dy] && board[p.y + y + dy][p.x + x + dx])))
+                            return true;
+                    }
+                }
+                return false;
+            }
+
+            function rotate(p) {
+                const n = p.shape[0].map((_, i) => p.shape.map(r => r[i]).reverse());
+                const old = p.shape;
+                p.shape = n;
+                if (collide(p)) p.shape = old;
+            }
+
+            function place(p) {
+                p.shape.forEach((row, y) => row.forEach((v, x) => {
+                    if (v) board[p.y + y][p.x + x] = p.color;
+                }));
+                // líneas
+                for (let y = ROWS - 1; y >= 0; y--) {
+                    if (board[y].every(v => v)) {
+                        board.splice(y, 1);
+                        board.unshift(Array(COLS).fill(0));
+                        score += 100;
+                        y++;
+                    }
+                }
+                scoreOut.textContent = score;
+                piece = newPiece();
+                if (collide(piece)) { alert('Game Over'); board.forEach(r => r.fill(0)); score = 0; scoreOut.textContent = 0; }
+            }
+
+            function step() {
+                drop += 16;
+                if (drop > speed) {
+                    if (!collide(piece, 0, 1)) piece.y++;
+                    else { place(piece); }
+                    drop = 0;
+                }
+                draw();
+                requestAnimationFrame(step);
+            }
+
+            document.addEventListener('keydown', e => {
+                if (e.code === 'ArrowLeft' && !collide(piece, -1, 0)) piece.x--;
+                if (e.code === 'ArrowRight' && !collide(piece, 1, 0)) piece.x++;
+                if (e.code === 'ArrowDown' && !collide(piece, 0, 1)) piece.y++;
+                if (e.code === 'ArrowUp') rotate(piece);
+            });
+
+            step();
+        })();
+    </script>
+</body>
+
+</html>

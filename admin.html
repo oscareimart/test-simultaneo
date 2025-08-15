@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tool REST Tester</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        .container {
+            max-width: 80%; /*1000px;*/
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            margin-top: 0;
+        }
+        .request-section {
+            display: flex;
+            margin-bottom: 20px;
+            gap: 10px;
+        }
+        .method-select {
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+            background-color: #f8f9fa;
+        }
+        .url-input {
+            flex-grow: 1;
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+        .send-btn {
+            padding: 10px 20px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .send-btn:hover {
+            background-color: #2980b9;
+        }
+        .tab-container {
+            display: flex;
+            margin-bottom: 10px;
+        }
+        .tab {
+            padding: 10px 15px;
+            background-color: #eee;
+            border: none;
+            cursor: pointer;
+            border-radius: 4px 4px 0 0;
+            margin-right: 5px;
+        }
+        .tab.active {
+            background-color: #3498db;
+            color: white;
+        }
+        .panel {
+            display: none;
+            /* padding-right: 20px; */
+        }
+        .panel-response {
+            padding-top: 10px;
+            /* margin-right: 20px; */
+        }
+        .panel.active {
+            display: block;
+            
+        }
+        textarea {
+            /* width: 100%; */
+            width: calc(100% - 20px);
+            margin-right: 20px;
+            min-height: 150px;
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+            font-family: monospace;
+            resize: vertical;
+        }
+        .response-info {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            font-size: 14px;
+        }
+        .status-code {
+            font-weight: bold;
+        }
+        .status-2xx {
+            color: #27ae60;
+        }
+        .status-4xx {
+            color: #e67e22;
+        }
+        .status-5xx {
+            color: #e74c3c;
+        }
+        .response-time {
+            color: #7f8c8d;
+        }
+        .history-item {
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+        }
+        .history-item:hover {
+            background-color: #f8f9fa;
+        }
+        .history-method {
+            font-weight: bold;
+            margin-right: 10px;
+            display: inline-block;
+            width: 60px;
+        }
+        .get-method {
+            color: #2ecc71;
+        }
+        .post-method {
+            color: #3498db;
+        }
+        .put-method {
+            color: #f39c12;
+        }
+        .delete-method {
+            color: #e74c3c;
+        }
+
+        #file-input {
+            margin-top: 10px;
+            padding: 5px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+            background-color: #f8f9fa;
+            width: 100%;
+            box-sizing: border-box;
+
+        }
+        #file-input:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+        #use-file-body {
+            margin-top: 10px;
+            display: inline-block;
+            cursor: pointer;
+        }
+
+        label {
+            display: block;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+        /* #history-list {
+            max-height: 200px;
+            overflow-y: auto;
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+        #history-list::-webkit-scrollbar {
+            width: 8px;
+        }
+        #history-list::-webkit-scrollbar-thumb {
+            background-color: #3498db;
+            border-radius: 4px;
+        }
+        #history-list::-webkit-scrollbar-track {
+            background-color: #f8f9fa;
+        }
+        #history-list .history-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        #history-list .history-item:hover {
+            background-color: #e9ecef;
+        } */
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Tool REST Tester</h1>
+        
+        <div class="request-section">
+            <select class="method-select" id="method">
+                <option value="GET">GET</option>
+                <option value="POST">POST</option>
+                <option value="PUT">PUT</option>
+                <option value="PATCH">PATCH</option>
+                <option value="DELETE">DELETE</option>
+            </select>
+            <input type="text" class="url-input" id="url" placeholder="https://api.example.com/resource">
+            <button class="send-btn" id="send">Enviar</button>
+        </div>
+        
+        <div class="tab-container">
+            <button class="tab" data-tab="params">Parámetros</button>
+            <button class="tab" data-tab="headers">Headers</button>
+            <button class="tab active" data-tab="body">Body</button>
+            <button class="tab" data-tab="history">Historial</button>
+        </div>
+        
+        <div class="panel" id="params">
+            <textarea id="params-input" placeholder='{"param1": "value1", "param2": "value2"}'></textarea>
+        </div>
+        
+        <div class="panel" id="headers">
+            <textarea id="headers-input" placeholder='{"Content-Type": "application/json", "Authorization": "Bearer token"}'></textarea>
+        </div>
+        
+        <div class="panel active" id="body">
+            <textarea id="body-input" placeholder='{"key": "value"}'></textarea>
+            <label for="file-input">Or upload File with bodies for many request's...</label>
+            <input type="file" id="file-input" accept=".json">
+            <!-- <p>Upload a JSON file with an array of objects, each object will be used as a body for a request.</p>
+            <p>Wait for ecach request?</p> -->
+
+            <input type="checkbox" id="use-file-body" checked>Wait for ecach request?</input>
+        </div>
+        
+        <div class="panel" id="history">
+            <div id="history-list"></div>
+        </div>
+        
+        <div class="response-info">
+            <div id="status-code" class="status-code">Wait response...</div>
+            <div id="response-time" class="response-time"></div>
+        </div>
+        <div class="panel-response">
+            <textarea id="response" placeholder="La respuesta aparecerá aquí..." readonly></textarea>
+        </div>
+        
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Tabs functionality
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    // Remove active class from all tabs and panels
+                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+                    
+                    // Add active class to clicked tab and corresponding panel
+                    tab.classList.add('active');
+                    const panelId = tab.getAttribute('data-tab');
+                    document.getElementById(panelId).classList.add('active');
+                });
+            });
+            
+            // Send request functionality
+            const sendBtn = document.getElementById('send');
+            sendBtn.addEventListener('click', sendRequest);
+            
+            // Also allow sending with Enter key in URL field
+            const urlInput = document.getElementById('url');
+            urlInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    sendRequest();
+                }
+            });
+            
+            // History array
+            let requestHistory = JSON.parse(localStorage.getItem('restTesterHistory')) || [];
+            renderHistory();
+            
+            async function sendRequest(){
+                await fetch('http://localhost:3000/api/sendRequest', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ message: 'Hello from REST Tester' })
+                }).then(response => {
+                    console.log(response.json());
+                    
+                    if (response.ok) {
+                        return response.json();
+                    } else {
+                        throw new Error(response.json() || 'Error en la solicitud');
+                    }
+                }).then(data => {
+                    console.log('Success:', data);
+                }).catch(error => {
+                    console.error('Errorss:', error);
+                });
+            }
+
+            function sendRequest_() {
+
+                const method = document.getElementById('method').value;
+                let url = document.getElementById('url').value.trim();
+                
+                if (!url) {
+                    alert('Por favor ingresa una URL');
+                    return;
+                }
+                
+                // Add query parameters if they exist
+                const paramsInput = document.getElementById('params-input').value.trim();
+                if (paramsInput) {
+                    try {
+                        const params = JSON.parse(paramsInput);
+                        const queryString = new URLSearchParams();
+                        for (const key in params) {
+                            queryString.append(key, params[key]);
+                        }
+                        url += (url.includes('?') ? '&' : '?') + queryString.toString();
+                    } catch (e) {
+                        alert('Error en los parámetros: ' + e.message);
+                        return;
+                    }
+                }
+                
+                // Prepare headers
+                const headers = {
+                    'Accept': 'application/json'
+                };
+                
+                const headersInput = document.getElementById('headers-input').value.trim();
+                if (headersInput) {
+                    try {
+                        const customHeaders = JSON.parse(headersInput);
+                        Object.assign(headers, customHeaders);
+                    } catch (e) {
+                        alert('Error en los headers: ' + e.message);
+                        return;
+                    }
+                }
+                
+                // Prepare body
+                let body = null;
+                if (method !== 'GET' && method !== 'HEAD') {
+                    const bodyInput = document.getElementById('body-input').value.trim();
+                    if (bodyInput) {
+                        try {
+                            // If content-type is json, parse to validate
+                            if (headers['Content-Type'] && headers['Content-Type'].includes('application/json')) {
+                                JSON.parse(bodyInput);
+                            }
+                            body = bodyInput;
+                        } catch (e) {
+                            alert('Error en el body: ' + e.message);
+                            return;
+                        }
+                    }
+                }
+                
+                // Clear previous response
+                document.getElementById('response').value = 'Enviando solicitud...';
+                document.getElementById('status-code').textContent = 'Enviando...';
+                document.getElementById('status-code').className = 'status-code';
+                document.getElementById('response-time').textContent = '';
+                
+                // Start timing
+                const startTime = Date.now();
+                
+                
+                
+                // Send the request
+                fetch(url, {
+                    method,
+                    headers,
+                    body
+                })
+                .then(async response => {
+                    const endTime = Date.now();
+                    const responseTime = endTime - startTime;
+                    
+                    let responseData;
+                    try {
+                        responseData = await response.json();
+                        responseData = JSON.stringify(responseData, null, 2);
+                    } catch {
+                        responseData = await response.text();
+                    }
+                    
+                    document.getElementById('response').value = responseData;
+                    
+                    const statusCode = document.getElementById('status-code');
+                    statusCode.textContent = `Status: ${response.status} ${response.statusText}`;
+                    
+                    if (response.status >= 200 && response.status < 300) {
+                        statusCode.classList.add('status-2xx');
+                    } else if (response.status >= 400 && response.status < 500) {
+                        statusCode.classList.add('status-4xx');
+                    } else if (response.status >= 500) {
+                        statusCode.classList.add('status-5xx');
+                    }
+                    
+                    document.getElementById('response-time').textContent = `${responseTime}ms`;
+                })
+                .catch(error => {
+                    console.log('Error:', error);
+                    
+                    document.getElementById('response').value = `Error: ${error.message}`;
+                    document.getElementById('status-code').textContent = 'Error';
+                    document.getElementById('status-code').className = 'status-code status-5xx';
+                });
+
+                // Save to history
+                const requestData = {
+                    method,
+                    url: document.getElementById('url').value.trim(),
+                    params: paramsInput,
+                    headers: headersInput,
+                    body: method !== 'GET' && method !== 'HEAD' ? bodyInput : null,
+                    timestamp: new Date().toISOString(),
+                    response: document.getElementById('response').value.trim()
+                };
+                console.log(requestData);
+                
+
+                requestHistory.unshift(requestData);
+                if (requestHistory.length > 20) {
+                    requestHistory = requestHistory.slice(0, 20);
+                }
+                localStorage.setItem('restTesterHistory', JSON.stringify(requestHistory));
+                renderHistory();
+            }
+
+            
+            
+            document.getElementById('file-input').addEventListener('change', function (event) {
+                const file = event.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function (e) {
+                        try {
+                            const bodies = JSON.parse(e.target.result);
+                            if (Array.isArray(bodies)) {
+                                // Assuming the first body is the one to use
+                                document.getElementById('body-input').value = JSON.stringify(bodies, null, 2);
+                            } else {
+                                alert('El archivo debe contener un array de objetos JSON.');
+                            }
+                        } catch (error) {
+                            alert('Error al leer el archivo: ' + error.message);
+                        }
+                    };
+                    reader.readAsText(file);
+                }
+            });
+
+            function renderHistory() {
+                const historyList = document.getElementById('history-list');
+                historyList.innerHTML = '';
+                
+                requestHistory.forEach((item, index) => {
+                    console.log(item);
+                    
+                    const historyItem = document.createElement('div');
+                    historyItem.className = 'history-item';
+                    historyItem.innerHTML = `
+                        <span class="history-method ${item.method.toLowerCase()}-method">${item.method}</span>
+                        <span>${item.url}</span>
+                    `;
+                    
+                    historyItem.addEventListener('click', () => {
+                        loadHistoryItem(index);
+                    });
+                    
+                    historyList.appendChild(historyItem);
+                });
+            }
+            
+            function loadHistoryItem(index) {
+                const item = requestHistory[index];
+                document.getElementById('method').value = item.method;
+                document.getElementById('url').value = item.url;
+                document.getElementById('params-input').value = item.params || '';
+                document.getElementById('headers-input').value = item.headers || '';
+                document.getElementById('body-input').value = item.body || '';
+                
+                // Switch to params tab
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+                document.querySelector('[data-tab="params"]').classList.add('active');
+                document.getElementById('params').classList.add('active');
+            }
+        });
+    </script>
+</body>
+</html>
